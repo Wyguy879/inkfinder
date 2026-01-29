@@ -1,0 +1,43 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Printer {
+  id          String    @id @default(cuid())
+  brand       String
+  model_name  String
+  image_url   String?
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  
+  // A printer can have many compatible cartridges
+  cartridges  Cartridge[]
+}
+
+model Cartridge {
+  id          String    @id @default(cuid())
+  sku         String    @unique
+  brand       String
+  color       String    // e.g., "Black", "Cyan", "Magenta"
+  page_yield  Int       // Number of pages
+  price       Float?    // Current price from retailer
+  retailer    String?   // e.g., "Amazon", "HP"
+  retailer_url String?  // Link to buy
+  
+  // Many-to-Many relationship with Printer
+  printers    Printer[]
+}
+
+model SearchHistory {
+  id          String    @id @default(cuid())
+  query       String
+  printer_id  String?
+  created_at  DateTime  @default(now())
+}

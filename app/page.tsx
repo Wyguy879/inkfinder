@@ -1,65 +1,85 @@
-import Image from "next/image";
+// app/page.tsx
+'use client';
+
+import { useState } from 'react';
 
 export default function Home() {
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setResults(null);
+
+    try {
+      const res = await fetch(`/api/search?q=${query}`);
+      const data = await res.json();
+      setResults(data);
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="min-h-screen bg-gray-50 p-8">
+      <div className="max-w-4xl mx-auto">
+        <h1 className="text-4xl font-bold text-center mb-8 text-blue-600">InkFinder</h1>
+        
+        {/* Search Bar */}
+        <form onSubmit={handleSearch} className="flex gap-2 mb-8">
+          <input
+            type="text"
+            placeholder="Enter Printer Model (e.g., HP DeskJet 2755)"
+            className="flex-1 p-3 border rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <button 
+            type="submit" 
+            className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            Search
+          </button>
+        </form>
+
+        {/* Loading State */}
+        {loading && <p className="text-center text-gray-500">Searching...</p>}
+
+        {/* Results Display */}
+        {results && (
+          <div className="space-y-6">
+            {/* Printer Info */}
+            {results.printer && (
+              <div className="bg-white p-6 rounded-lg shadow border-l-4 border-blue-500">
+                <h2 className="text-2xl font-bold mb-2">{results.printer.brand} {results.printer.model_name}</h2>
+                <p className="text-gray-600">Compatible Inks:</p>
+              </div>
+            )}
+
+            {/* Cartridge List */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {results.compatibleCartridges.map((cartridge: any) => (
+                <div key={cartridge.id} className="bg-white p-4 rounded-lg shadow hover:shadow-md transition">
+                  <div className="flex justify-between items-center">
+                    <div>
+                      <h3 className="font-bold text-lg">{cartridge.brand} {cartridge.sku}</h3>
+                      <p className="text-sm text-gray-500">{cartridge.color} • {cartridge.page_yield} Pages</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xl font-bold text-green-600">${cartridge.price}</p>
+                      <a href="#" className="text-sm text-blue-500 hover:underline">Buy Now</a>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
